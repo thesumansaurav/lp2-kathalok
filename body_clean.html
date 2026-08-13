@@ -1,0 +1,120 @@
+
+<div class="page">
+ <header class="site-header">
+  <div class="brand">
+      <img src="/logo.png" alt="Kathalok">
+    </div>
+</header>
+<main class="shell">
+  <section class="left">
+
+   <div class="mobile-brand">
+     <div class="mobile-brand-mark">▶</div>
+     <div class="mobile-brand-name">Katha<span>lok</span></div>
+   </div>
+   <img src="/logo.png" alt="Kathalok audio story visual">
+   <div class="left-content">
+      <div class="single-line">Stories that awaken your imagination.</div>
+    </section>\1<section class="right">
+
+    <div class="kicker">Premium Audio Stories</div>
+    <h1>Listen. Imagine. <span class="accent">Feel.</span></h1>
+    <p class="lead">Enter your mobile number to start listening.</p>
+
+    <div class="box">
+      <form id="subscriptionForm" novalidate>
+        <div class="form-row">
+          <div class="prefix">+91</div>
+          <input id="mobile" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="Enter Mobile Number" required>
+        </div>
+        <div id="status" class="status"></div>
+        <button id="continueBtn" type="submit">CONTINUE TO LISTEN</button>
+      </form>
+    </div>
+  </section>
+ </main>
+</div>
+
+<script>
+(function(){
+ const API_URL="https://api.kathalok.in/api/v1/subscriptions/lp-click-subscription/";
+ const LP_ID="101";
+ const CASHFREE_PLAN_ID="weekly_plan";
+ const form=document.getElementById("subscriptionForm");
+ const mobile=document.getElementById("mobile");
+ const status=document.getElementById("status");
+ const btn=document.getElementById("continueBtn");
+
+ function clickId(){
+   const p=new URLSearchParams(location.search);
+   return (p.get("click_id")||p.get("clickid")||p.get("subid")||p.get("sub_id")||"").trim();
+ }
+ mobile.addEventListener("input",()=>mobile.value=mobile.value.replace(/\D/g,"").slice(0,10));
+
+ form.addEventListener("submit",async e=>{
+   e.preventDefault();
+   const number=mobile.value.replace(/\D/g,"");
+   const cid=clickId();
+   status.className="status";
+   status.textContent="";
+
+   if(!/^[6-9]\d{9}$/.test(number)){
+     status.textContent="Please enter a valid 10-digit mobile number.";
+     mobile.focus(); return;
+   }
+   if(!cid){
+     status.textContent="Tracking click ID is missing. Please open this page from the tracking link.";
+     return;
+   }
+
+   btn.disabled=true;
+   btn.textContent="PLEASE WAIT…";
+   status.textContent="Creating secure checkout…";
+
+   try{
+     const res=await fetch(API_URL,{
+       method:"POST",
+       headers:{"Content-Type":"application/json","Accept":"application/json"},
+       body:JSON.stringify({
+         lp_id:LP_ID,
+         mobile_number:number,
+         click_id:cid,
+         cashfree_plan_id:CASHFREE_PLAN_ID
+       })
+     });
+
+     const type=res.headers.get("content-type")||"";
+     let data={};
+     if(type.includes("application/json")) data=await res.json();
+     else{
+       const text=await res.text();
+       try{data=JSON.parse(text)}catch(_){data={raw:text}}
+     }
+
+     if(!res.ok) throw new Error(data.message||data.error||"Unable to create checkout.");
+
+     const paymentUrl=
+       data.payment_url||data.paymentUrl||
+       data.checkout_url||data.checkoutUrl||
+       data.redirect_url||data.redirectUrl||
+       data.data?.payment_url||data.data?.paymentUrl||
+       data.data?.checkout_url||data.data?.checkoutUrl||
+       data.data?.redirect_url||data.data?.redirectUrl;
+
+     if(!paymentUrl){
+       console.error("API response:",data);
+       throw new Error("No payment redirect URL was returned by the API.");
+     }
+
+     status.className="status success";
+     status.textContent="Redirecting to secure payment…";
+     location.assign(paymentUrl);
+   }catch(err){
+     console.error(err);
+     status.textContent=err.message||"Something went wrong. Please try again.";
+     btn.disabled=false;
+     btn.textContent="CONTINUE TO LISTEN";
+   }
+ });
+})();
+</script>
