@@ -136,7 +136,7 @@ function App() {
             </div>
           )}
           <button id="continueBtn" type="submit" disabled={loading}>
-            {loading ? 'PLEASE WAIT...' : 'CONTINUE TO LISTEN'}
+            {loading ? 'PLEASE WAIT...' : 'CONTINUE'}
           </button>
         </form>
       </main>
