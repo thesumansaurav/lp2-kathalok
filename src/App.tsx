@@ -402,9 +402,6 @@ function App() {
               <span>{error}</span>
             </div>
           )}
-          <button id="continueBtn" type="submit" disabled={loading}>
-            {loading ? 'PLEASE WAIT...' : 'CONTINUE TO LISTEN'}
-          </button>
         </form>
       </main>
     </div>
